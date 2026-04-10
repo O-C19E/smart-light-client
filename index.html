@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+    <head>
+        <title>Smart Light</title>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+        <style>
+            body {
+                text-align: center;
+                font-family: Arial;
+                margin-top: 80px;
+            }
+
+            input {
+                padding: 10px;
+                font-size: 18px;
+                width: 120px;
+                text-align: center;
+            }
+
+            button {
+                margin-top: 20px;
+                padding: 15px 30px;
+                font-size: 18px;
+                border: none;
+                border-radius: 10px;
+            }
+
+            #toggleBtn {
+                width: 200px;
+                height: 120px;
+                font-size: 28px;
+                color: white;
+                display: none;
+            }
+        </style>
+    </head>
+
+    <body>
+        <h2>Enter Room Number</h2>
+
+        <input id="roomInput" placeholder="A01" />
+        <br />
+
+        <button onclick="requestAccess()">Request Access</button>
+
+        <br /><br />
+
+        <button id="toggleBtn" onclick="toggleLight()">OFF</button>
+
+        <script>
+            const SERVER = "http://YOUR_SERVER_IP"; // change this
+
+            let isOn = false;
+            let approved = false;
+
+            async function requestAccess() {
+                const room = document.getElementById("roomInput").value;
+
+                const res = await fetch(`${SERVER}/api/request-access`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({ light_id: room }),
+                });
+
+                const data = await res.json();
+                alert(data.message);
+
+                // If already approved (optional future improvement)
+                if (data.approved) {
+                    showToggle();
+                }
+            }
+
+            function showToggle() {
+                approved = true;
+
+                document.getElementById("toggleBtn").style.display =
+                    "inline-block";
+                updateButton();
+            }
+
+            function updateButton() {
+                const btn = document.getElementById("toggleBtn");
+
+                btn.innerText = isOn ? "ON" : "OFF";
+                btn.style.backgroundColor = isOn ? "green" : "red";
+            }
+
+            async function toggleLight() {
+                const action = isOn ? "OFF" : "ON";
+
+                const res = await fetch(`${SERVER}/api/toggle-light`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({ action: action }),
+                });
+
+                if (res.ok) {
+                    isOn = !isOn;
+                    updateButton();
+                } else {
+                    alert("Error toggling light");
+                }
+            }
+        </script>
+    </body>
+</html>
