@@ -15,79 +15,107 @@
             input {
                 padding: 10px;
                 font-size: 18px;
-                width: 120px;
+                width: 150px;
                 text-align: center;
+                margin: 5px;
             }
 
             button {
                 margin-top: 20px;
-                padding: 15px 30px;
+                padding: 12px 25px;
                 font-size: 18px;
                 border: none;
                 border-radius: 10px;
             }
 
-            #toggleBtn {
-                width: 200px;
-                height: 120px;
-                font-size: 28px;
-                color: white;
+            /* Toggle Section */
+            #toggleSection {
                 display: none;
+                justify-content: center;
+                align-items: center;
+                margin-top: 40px;
+            }
+
+            #toggleBtn {
+                width: 140px;
+                height: 140px;
+                border-radius: 50%;
+                font-size: 24px;
+                font-weight: bold;
+                color: white;
+                border: none;
             }
         </style>
     </head>
 
     <body>
-        <h2>Enter Room Number</h2>
+        <h2>Smart Light Access</h2>
 
-        <input id="roomInput" placeholder="A01" />
-        <br />
+        <!-- FORM SECTION -->
+        <div id="formSection">
+            <input id="nameInput" placeholder="Enter Name" />
+            <br />
+            <input id="roomInput" placeholder="Room (A01)" />
+            <br />
+            <button onclick="requestAccess()">Request Access</button>
+        </div>
 
-        <button onclick="requestAccess()">Request Access</button>
-
-        <br /><br />
-
-        <button id="toggleBtn" onclick="toggleLight()">OFF</button>
+        <!-- TOGGLE SECTION -->
+        <div id="toggleSection">
+            <button id="toggleBtn" onclick="toggleLight()">OFF</button>
+        </div>
 
         <script>
-            const SERVER = "https://expel-common-uncurled.ngrok-free.dev"; // change this
+            const SERVER = "https://expel-common-uncurled.ngrok-free.dev"; // replace this
 
             let isOn = false;
-            let approved = false;
 
             async function requestAccess() {
                 const room = document.getElementById("roomInput").value;
+                const name = document.getElementById("nameInput").value;
+
+                if (!room) {
+                    alert("Enter room number");
+                    return;
+                }
 
                 const res = await fetch(`${SERVER}/api/request-access`, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
                     },
-                    body: JSON.stringify({ light_id: room }),
+                    body: JSON.stringify({
+                        light_id: room,
+                        customer_name: name,
+                    }),
                 });
 
                 const data = await res.json();
-                alert(data.message);
 
-                // If already approved (optional future improvement)
+                alert(data.message || data.error);
+
                 if (data.approved) {
-                    showToggle();
+                    showToggle(data.light_id);
                 }
             }
 
-            function showToggle() {
-                approved = true;
+            function showToggle(lightId) {
+                document.getElementById("formSection").style.display = "none";
+                document.getElementById("toggleSection").style.display = "flex";
 
-                document.getElementById("toggleBtn").style.display =
-                    "inline-block";
                 updateButton();
             }
 
             function updateButton() {
                 const btn = document.getElementById("toggleBtn");
 
-                btn.innerText = isOn ? "ON" : "OFF";
-                btn.style.backgroundColor = isOn ? "green" : "red";
+                if (isOn) {
+                    btn.innerText = "ON";
+                    btn.style.backgroundColor = "green";
+                } else {
+                    btn.innerText = "OFF";
+                    btn.style.backgroundColor = "red";
+                }
             }
 
             async function toggleLight() {
@@ -111,3 +139,4 @@
         </script>
     </body>
 </html>
+
