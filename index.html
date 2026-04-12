@@ -126,7 +126,10 @@
                     headers: {
                         "Content-Type": "application/json",
                     },
-                    body: JSON.stringify({ action: action }),
+                    body: JSON.stringify({
+                     light_id: document.getElementById("roomInput").value,
+                     action: action
+                 }),
                 });
 
                 if (res.ok) {
