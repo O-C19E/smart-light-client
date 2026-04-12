@@ -1,145 +1,186 @@
 <!doctype html>
 <html>
-    <head>
-        <title>Smart Light</title>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<head>
+    <title>Smart Light</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-        <style>
-            body {
-                text-align: center;
-                font-family: Arial;
-                margin-top: 80px;
-            }
+    <style>
+        body {
+            text-align: center;
+            font-family: Arial;
+            margin-top: 60px;
+        }
 
-            input {
-                padding: 10px;
-                font-size: 18px;
-                width: 150px;
-                text-align: center;
-                margin: 5px;
-            }
+        input {
+            padding: 10px;
+            font-size: 18px;
+            width: 150px;
+            text-align: center;
+            margin: 5px;
+        }
 
-            button {
-                margin-top: 20px;
-                padding: 12px 25px;
-                font-size: 18px;
-                border: none;
-                border-radius: 10px;
-            }
+        button {
+            margin-top: 15px;
+            padding: 12px 25px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+        }
 
-            /* Toggle Section */
-            #toggleSection {
-                display: none;
-                justify-content: center;
-                align-items: center;
-                margin-top: 40px;
-            }
+        #toggleSection {
+            display: none;
+            margin-top: 30px;
+        }
 
-            #toggleBtn {
-                width: 140px;
-                height: 140px;
-                border-radius: 50%;
-                font-size: 24px;
-                font-weight: bold;
-                color: white;
-                border: none;
-            }
-        </style>
-    </head>
+        #toggleBtn {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+        }
+    </style>
+</head>
 
-    <body>
-        <h2>Smart Light Access</h2>
+<body>
 
-        <!-- FORM SECTION -->
-        <div id="formSection">
-            <input id="nameInput" placeholder="Enter Name" />
-            <br />
-            <input id="roomInput" placeholder="Room (A01)" />
-            <br />
-            <button onclick="requestAccess()">Request Access</button>
-        </div>
+<h2 id="title">Smart Light Access</h2>
 
-        <!-- TOGGLE SECTION -->
-        <div id="toggleSection">
-            <button id="toggleBtn" onclick="toggleLight()">OFF</button>
-        </div>
+<!-- FORM -->
+<div id="formSection">
+    <input id="nameInput" placeholder="Enter Name" />
+    <br />
+    <input id="roomInput" placeholder="Room (A01)" />
+    <br />
+    <button onclick="requestAccess()">Request Access</button>
+</div>
 
-        <script>
-            const SERVER = "https://expel-common-uncurled.ngrok-free.dev"; // replace this
+<!-- CONTROL -->
+<div id="toggleSection">
+    <button id="toggleBtn" onclick="toggleLight()">OFF</button>
 
-            let isOn = false;
+    <br><br>
 
-            async function requestAccess() {
-                const room = document.getElementById("roomInput").value;
-                const name = document.getElementById("nameInput").value;
+    <input id="roomSelect" placeholder="Room" />
+    <br>
+    <button id="confirmBtn" onclick="confirmRoom()">Confirm</button>
+</div>
 
-                if (!room) {
-                    alert("Enter room number");
-                    return;
-                }
+<script>
+const SERVER = "https://expel-common-uncurled.ngrok-free.dev";
 
-                const res = await fetch(`${SERVER}/api/request-access`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
-                        light_id: room,
-                        customer_name: name,
-                    }),
-                });
+let isOn = false;
+let currentRoom = "";
+let locked = false;
 
-                const data = await res.json();
 
-                alert(data.message || data.error);
+// 🔐 Request access
+async function requestAccess() {
+    const room = document.getElementById("roomInput").value;
+    const name = document.getElementById("nameInput").value;
 
-                if (data.approved) {
-                    showToggle(data.light_id);
-                }
-            }
+    if (!room) {
+        alert("Enter room number");
+        return;
+    }
 
-            function showToggle(lightId) {
-                document.getElementById("formSection").style.display = "none";
-                document.getElementById("toggleSection").style.display = "flex";
+    const res = await fetch(`${SERVER}/api/request-access`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            light_id: room,
+            customer_name: name
+        }),
+    });
 
-                updateButton();
-            }
+    const data = await res.json();
 
-            function updateButton() {
-                const btn = document.getElementById("toggleBtn");
+    alert(data.message || data.error);
 
-                if (isOn) {
-                    btn.innerText = "ON";
-                    btn.style.backgroundColor = "green";
-                } else {
-                    btn.innerText = "OFF";
-                    btn.style.backgroundColor = "red";
-                }
-            }
+    if (data.approved) {
+        showControls(room);
+    }
+}
 
-            async function toggleLight() {
-                const action = isOn ? "OFF" : "ON";
 
-                const res = await fetch(`${SERVER}/api/toggle-light`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
-                     light_id: document.getElementById("roomInput").value,
-                     action: action
-                 }),
-                });
+// 🎯 Show toggle UI
+function showControls(room) {
+    currentRoom = room;
 
-                if (res.ok) {
-                    isOn = !isOn;
-                    updateButton();
-                } else {
-                    alert("Error toggling light");
-                }
-            }
-        </script>
-    </body>
+    document.getElementById("formSection").style.display = "none";
+    document.getElementById("toggleSection").style.display = "block";
+    document.getElementById("title").innerText = "Control Light";
+
+    document.getElementById("roomSelect").value = room;
+
+    updateButton();
+}
+
+
+// 🔘 Button UI
+function updateButton() {
+    const btn = document.getElementById("toggleBtn");
+
+    btn.innerText = isOn ? "ON" : "OFF";
+    btn.style.backgroundColor = isOn ? "green" : "red";
+}
+
+
+// 🔌 Toggle light
+async function toggleLight() {
+    if (!currentRoom) {
+        alert("Select room first");
+        return;
+    }
+
+    const action = isOn ? "OFF" : "ON";
+
+    const res = await fetch(`${SERVER}/api/toggle-light`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            light_id: currentRoom,
+            action: action
+        }),
+    });
+
+    const data = await res.json();
+
+    if (res.ok) {
+        isOn = !isOn;
+        updateButton();
+    } else {
+        alert(data.error || "Error");
+    }
+}
+
+
+// 🔄 Confirm / Change
+function confirmRoom() {
+    const input = document.getElementById("roomSelect");
+    const btn = document.getElementById("confirmBtn");
+
+    if (!locked) {
+        if (!input.value) {
+            alert("Enter room number");
+            return;
+        }
+
+        currentRoom = input.value;
+
+        input.disabled = true;
+        btn.innerText = "Change";
+        locked = true;
+
+    } else {
+        input.disabled = false;
+        btn.innerText = "Confirm";
+        locked = false;
+    }
+}
+</script>
+
+</body>
 </html>
-
+            
